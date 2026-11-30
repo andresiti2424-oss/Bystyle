@@ -1,29 +1,15 @@
-# syntax=docker/dockerfile:1
+FROM tomcat:9.0-jdk17-temurin
 
-FROM eclipse-temurin:17-jdk-jammy AS build
+# Eliminar aplicaciones por defecto de Tomcat
+RUN rm -rf /usr/local/tomcat/webapps/*
 
-WORKDIR /app
+# Copiar el WAR desde la raíz del repositorio como aplicación principal (ROOT)
+COPY ByStyle.war /usr/local/tomcat/webapps/ROOT.war
 
-# Copia primero descriptores/dependencias si usas Maven/Gradle para aprovechar caché
-COPY . .
+# Evitar warnings/bloqueos de preferencias de Java en contenedores
+ENV JAVA_OPTS="-Djava.util.prefs.systemRoot=/tmp/.java -Djava.util.prefs.userRoot=/tmp/.java/.userPrefs"
 
-# Diagnóstico opcional del contexto recibido en Railway (útil solo para depurar)
-RUN echo "=== Contenido de /app ===" && find . -maxdepth 4 -not -path '*/.*'
+EXPOSE 8080
 
-# Instala herramientas necesarias y limpia caché de apt en una sola capa
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# Prepara estructura WEB-INF y descarga el conector MySQL solo si no existe ya en el proyecto
-RUN mkdir -p /war_build/WEB-INF/classes /war_build/WEB-INF/lib \
-    && if ! find . -name "mysql-connector*.jar" | grep -q .; then \
-        curl -fsSL -o /war_build/WEB-INF/lib/mysql-connector-j-8.4.0.jar \
-            "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar"; \
-    fi
-
-# --- Ajusta esta sección según tu estructura real (src/main/java, web/, lib/, etc.) ---
-# Ejemplo de compilación de clases y empaquetado del .war:
-# RUN javac -encoding UTF-8 -d /war_build/WEB-INF/classes $(find src -name "*.java")
-# RUN cp -r web/* /war_build/ 2>/dev/null || true
-# RUN jar -cvf /app/ROOT.war -C /war_build .
+# Ajustar el puerto de Tomcat al que asigne Railway (o 8080 si no está definido) y arrancar
+CMD ["sh", "-c", "sed -i \"s/port=\\\"8080\\\"/port=\\\"${PORT:-8080}\\\"/g\" /usr/local/tomcat/conf/server.xml && catalina.sh run"]
