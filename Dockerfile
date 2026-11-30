@@ -27,6 +27,8 @@ RUN find . -name "*.java" > /sources.txt && \
 
 FROM tomcat:9.0-jdk17-openjdk-slim
 
+ENV CATALINA_OPTS="-XX:-UseContainerSupport"
+
 RUN rm -rf /usr/local/tomcat/webapps/*
 COPY --from=build /ByStyle.war /usr/local/tomcat/webapps/ROOT.war
 
