@@ -1,13 +1,15 @@
-FROM tomcat:9.0-jdk17-temurin
 
+# Imagen oficial de Tomcat 9 con Java 11
+FROM tomcat:9.0-jdk11-openjdk-slim
+
+# Eliminar aplicaciones predeterminadas
 RUN rm -rf /usr/local/tomcat/webapps/*
 
-COPY ByStyle.war /usr/local/tomcat/webapps/ROOT.war
+# Copiar la aplicación web compilada
+COPY web/ /usr/local/tomcat/webapps/ROOT/
 
-ADD https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar /usr/local/tomcat/lib/mysql-connector-j-8.4.0.jar
-
-ENV JAVA_OPTS="-Djava.util.prefs.systemRoot=/tmp/.java -Djava.util.prefs.userRoot=/tmp/.java/.userPrefs"
-
+# Puerto de Railway
 EXPOSE 8080
 
-CMD ["sh", "-c", "sed -i \"s/port=\\\"8080\\\"/port=\\\"${PORT:-8080}\\\"/g\" /usr/local/tomcat/conf/server.xml && catalina.sh run"]
+# Iniciar Tomcat
+CMD ["catalina.sh", "run"]
