@@ -1,4 +1,4 @@
-FROM eclipse-temurin:11-jdk AS build
+FROM eclipse-temurin:17-jdk AS build
 
 WORKDIR /app
 COPY . .
@@ -25,7 +25,7 @@ RUN find . -name "*.java" > /sources.txt && \
     fi && \
     jar -cf /ByStyle.war -C /war_build .
 
-FROM tomcat:9.0-jdk11-openjdk-slim
+FROM tomcat:9.0-jdk17-openjdk-slim
 
 RUN rm -rf /usr/local/tomcat/webapps/*
 COPY --from=build /ByStyle.war /usr/local/tomcat/webapps/ROOT.war
