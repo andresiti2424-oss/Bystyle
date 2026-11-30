@@ -3,6 +3,9 @@ FROM eclipse-temurin:17-jdk AS build
 WORKDIR /app
 COPY . .
 
+# Ver qué hay realmente en el contexto subido a Railway
+RUN echo "=== Contenido de /app ===" && find . -maxdepth 4 -not -path '*/.*'
+
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
     && mkdir -p /war_build/WEB-INF/classes /war_build/WEB-INF/lib \
     && if ! find . -name "mysql-connector*.jar" | grep -q .; then \
@@ -13,14 +16,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 RUN find . -name "*.jar" -exec cp {} /war_build/WEB-INF/lib/ \;
 
-RUN WEB_INF_PATH=$(find . -name "WEB-INF" -type d | head -n 1) && \
-    if [ -n "$WEB_INF_PATH" ]; then \
-      WEB_DIR=$(dirname "$WEB_INF_PATH"); \
+# Priorizar la carpeta donde está index.jsp (o TiendaDeporte.jsp)
+RUN INDEX_PATH=$(find . -name "index.jsp" -o -name "TiendaDeporte.jsp" | head -n 1) && \
+    if [ -n "$INDEX_PATH" ]; then \
+      WEB_DIR=$(dirname "$INDEX_PATH"); \
+      if [ "$(basename "$WEB_DIR")" = "Vista" ]; then \
+        WEB_DIR=$(dirname "$WEB_DIR"); \
+      fi; \
     else \
-      WEB_DIR=$(dirname "$(find . -name 'index.jsp' | head -n 1)"); \
+      WEB_DIR=$(dirname "$(find . -name 'WEB-INF' -type d | head -n 1)"); \
     fi && \
     echo "Usando carpeta web: $WEB_DIR" && \
     cp -r "$WEB_DIR"/. /war_build/ && \
+    echo "=== Contenido de /war_build ===" && \
     ls -la /war_build
 
 RUN find . -name "*.java" > /sources.txt && \
