@@ -1,15 +1,13 @@
+# Etapa 1: Compilación del proyecto con Maven y Java 17
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
 
-# Imagen oficial de Tomcat 9 con Java 11
-FROM tomcat:9.0-jdk11-openjdk-slim
-
-# Eliminar aplicaciones predeterminadas
+# Etapa 2: Despliegue en Apache Tomcat 10.1 (Jakarta EE / Java 17)
+FROM tomcat:10.1-jdk17
 RUN rm -rf /usr/local/tomcat/webapps/*
-
-# Copiar la aplicación web compilada
-COPY web/ /usr/local/tomcat/webapps/ROOT/
-
-# Puerto de Railway
+COPY --from=build /app/target/*.war /usr/local/tomcat/webapps/ROOT.war
 EXPOSE 8080
-
-# Iniciar Tomcat
 CMD ["catalina.sh", "run"]
