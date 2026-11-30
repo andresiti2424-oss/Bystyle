@@ -13,8 +13,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 RUN find . -name "*.jar" -exec cp {} /war_build/WEB-INF/lib/ \;
 
-RUN WEB_DIR=$(dirname "$(find . -name 'index.jsp' | head -n 1)") && \
-    cp -r "$WEB_DIR"/* /war_build/
+RUN WEB_INF_PATH=$(find . -name "WEB-INF" -type d | head -n 1) && \
+    if [ -n "$WEB_INF_PATH" ]; then \
+      WEB_DIR=$(dirname "$WEB_INF_PATH"); \
+    else \
+      WEB_DIR=$(dirname "$(find . -name 'index.jsp' | head -n 1)"); \
+    fi && \
+    echo "Usando carpeta web: $WEB_DIR" && \
+    cp -r "$WEB_DIR"/. /war_build/ && \
+    ls -la /war_build
 
 RUN find . -name "*.java" > /sources.txt && \
     if [ -s /sources.txt ]; then \
