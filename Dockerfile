@@ -1,18 +1,29 @@
-FROM tomcat:9.0-jdk17-openjdk-slim
+# syntax=docker/dockerfile:1
 
-ENV CATALINA_OPTS="-XX:-UseContainerSupport"
+FROM eclipse-temurin:17-jdk-jammy AS build
 
-# Limpia las aplicaciones por defecto de Tomcat
-RUN rm -rf /usr/local/tomcat/webapps/*
+WORKDIR /app
 
-# Copia tu archivo ByStyle.war directamente como aplicación raíz (ROOT.war)
-COPY ByStyle.war /usr/local/tomcat/webapps/ROOT.war
+# Copia primero descriptores/dependencias si usas Maven/Gradle para aprovechar caché
+COPY . .
 
-# Descarga el conector de MySQL en lib de Tomcat para asegurar la conexión
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates \
-    && curl -fsSL -o /usr/local/tomcat/lib/mysql-connector-j-8.4.0.jar \
-       "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar" \
-    && rm -rf /var/lib/apt/lists/*
+# Diagnóstico opcional del contexto recibido en Railway (útil solo para depurar)
+RUN echo "=== Contenido de /app ===" && find . -maxdepth 4 -not -path '*/.*'
 
-EXPOSE 8080
-CMD ["catalina.sh", "run"]
+# Instala herramientas necesarias y limpia caché de apt en una sola capa
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# Prepara estructura WEB-INF y descarga el conector MySQL solo si no existe ya en el proyecto
+RUN mkdir -p /war_build/WEB-INF/classes /war_build/WEB-INF/lib \
+    && if ! find . -name "mysql-connector*.jar" | grep -q .; then \
+        curl -fsSL -o /war_build/WEB-INF/lib/mysql-connector-j-8.4.0.jar \
+            "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar"; \
+    fi
+
+# --- Ajusta esta sección según tu estructura real (src/main/java, web/, lib/, etc.) ---
+# Ejemplo de compilación de clases y empaquetado del .war:
+# RUN javac -encoding UTF-8 -d /war_build/WEB-INF/classes $(find src -name "*.java")
+# RUN cp -r web/* /war_build/ 2>/dev/null || true
+# RUN jar -cvf /app/ROOT.war -C /war_build .
